@@ -1,10 +1,10 @@
 # nix-config
 
-在另一台基础 Arch 上恢复熟悉的工具和配置。**目前能初始化 Nix、检查软件清单、单独构建用户配置。统一部署 apply 尚未实现。**
+个人 Arch Linux 配置。[packages.nix](packages.nix) 保存原生软件包名，[home.nix](home.nix) 是独立的 Home Manager 用户配置。凭据、代理地址和机器运行记录留在本机。
 
-## 第 00 阶段 · 新机从这里开始
+## 初始化 Nix
 
-准备已更新的 Arch、普通用户、Git 和可用网络。按需配置代理，确认 GitHub、Arch 镜像与 Nix 下载源可达，守护进程可能需要独立配置。检查脚本后以普通用户运行，不要给整个脚本加 sudo。
+在已更新的基础 Arch 上准备 Git、网络和必要的代理。检查脚本后使用普通用户运行。
 
 ```bash
 git clone https://github.com/juezhong/nix-config.git
@@ -12,50 +12,15 @@ cd nix-config
 ./bootstrap
 ```
 
-已克隆就从仓库根目录运行最后一行。脚本同步指定版本的 [nix-rehome](https://github.com/juezhong/nix-rehome) 子模块，创建相对链接 `./nix-rehome`，遇到同名冲突会停止，不改 PATH。缺少 Nix 时调用工具的 init，安装和服务操作逐项确认。已有 Nix 且不需要辅助工具，可以跳过整个脚本。
+脚本同步指定版本的 [nix-rehome](https://github.com/juezhong/nix-rehome) 并创建仓库内的相对链接，不修改 PATH。按需引导安装 Nix，使用系统后台服务检查 Store，并验证基础求值。安装与服务启用会分别询问。初始化不会安装清单中的应用，也不会激活个人配置。
 
-**本阶段在这里停。** 看到 Nix 版本和基础求值成功后，再单独验证服务与下载。脚本不会安装 Home Manager、编辑器或激活配置。
+## 独立使用
 
-### 如果提示 Existing Nix files found
+已有 Nix 可跳过 bootstrap。用 `nix-instantiate --eval --strict --json packages.nix` 查看软件清单。用独立 Home Manager 构建个人配置前，核对登录用户、主目录和兼容基线。运行 `home-manager -f "$PWD/home.nix" build` 只构建，不激活。
 
-先检查包登记、命令路径、服务、挂载和目录内容。若 Nix 仍在使用，先排查安装或 PATH，勿清理。
+## 清理残留
 
-仅在确认已卸载且 /nix 为空或只剩废弃的 var 时，才单独运行 `./cleanup`。核对清单后输入 y 或 Y 会永久删除 /nix/var（含旧数据库和历史）并移除空的 /nix，不备份。回车取消。脚本不卸载软件，不动个人文件或 /etc/nix。遇到其他内容、挂载或活动服务时停止。清理成功后再运行 `./bootstrap`。
-
-## 后续实验 · 按需单独运行
-
-下面各项可以单独验证，无须每次依次执行。文件拆开是为了便于维护。
-
-| 阶段 | 要验证什么 | 完成标志 |
-|---|---|---|
-| 01–02 | 临时工具从哪里来 | 能解释进入和退出环境前后的命令来源 |
-| 03–04 | 想装什么、已装什么、如何构建 | 能读懂清单差异，区分构建产物和实际系统 |
-| 05–07 | 用户配置何时生效 | 先构建再激活，验证编辑器实际加载和配置回退 |
-| 08–09 | 主机差异、服务和恢复 | 在实验机验证各项原生操作，再组合已验证的步骤 |
-| 10 | 新机重建 | 对比两个入口的结果，再次部署无意外变化 |
-
-### 03 · 只看软件差异
-
-已准备辅助工具时运行 `./nix-rehome plan packages.nix`。它只比较包名，不安装。也可以跳过辅助工具，分别查看 [期望清单](packages.nix) 与本机包名。日常软件交给 pacman，清单不锁版本。
-
-```bash
-nix-instantiate --eval --strict --json packages.nix
-pacman -Qq
-```
-
-### 05 · 单独构建用户配置
-
-需要已经配好匹配渠道的独立 Home Manager。先检查 [home.nix](home.nix) 中读取的 USER、HOME 与暂定兼容基线 25.05。用目标普通用户执行
-
-```bash
-home-manager -f "$PWD/home.nix" build
-```
-
-构建不会激活。检查结果、现有链接和恢复方法后，决定启用时才用 `home-manager -f "$PWD/home.nix" switch`。当前配置未接管编辑器文件。系统文件另行授权，凭据与实际运行历史留在本机。
-
-## 09–10 · 统一部署目标（尚不可执行）
-
-先在此仓库提供标准入口 `nix run .#apply`，再让可选的 `./nix-rehome apply` 调用同一流程。届时日常部署二选一，不串行执行。没有辅助工具也能按相同主机配置恢复环境。保留特权操作确认与 AUR 逐项审查。用同一配置、起点和用户选择核对软件、配置、服务和独立项目的实际行为，允许原生包版本不同。
+仅当已卸载 Nix 且 /nix 为空或只剩废弃的 var 时才考虑 `./cleanup`。确认后永久删除 /nix/var 并移除空的 /nix，不备份。回车取消。不要用它修复正在使用的安装。
 
 ## 许可
 

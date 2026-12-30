@@ -22,7 +22,7 @@ if [[ ! -L nix-rehome ]]; then
   ln -sT -- "$target" nix-rehome
 fi
 
-if command -v nix >/dev/null; then
+if command -v nix >/dev/null && { [[ $(command -v nix) != /usr/bin/nix ]] || ! pacman -Q nix &>/dev/null; }; then
   nix --version
   nix --extra-experimental-features nix-command eval --raw --expr '"Nix evaluation OK"'
   echo
