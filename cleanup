@@ -24,11 +24,17 @@ check() {
     stop '/nix 含其他内容或 var 不是普通目录，已停止。'
 }
 check
-echo '将永久删除 /nix/var 的全部内容（包括旧数据库和历史），并移除空的 /nix。不备份。'
-read -r -p '确认请输入 DELETE /nix/var：' answer
-[[ $answer == 'DELETE /nix/var' ]] || stop '已取消。'
-check
+echo '将永久清理以下内容，不保留备份：'
+remove_var=no
 if [[ -d /nix/var ]]; then
+  remove_var=yes
+  echo '  /nix/var 及其全部内容（包括旧数据库和历史）'
+fi
+echo '  /nix 空目录'
+read -r -p '确认清理以上全部内容？[y/N] ' answer || stop '已取消。'
+[[ $answer == [yY] ]] || stop '已取消。'
+check
+if [[ $remove_var == yes && -d /nix/var ]]; then
   sudo /usr/bin/rm -r --one-file-system -- /nix/var
 fi
 sudo /usr/bin/rmdir -- /nix

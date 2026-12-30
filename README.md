@@ -46,4 +46,4 @@ home-manager -f "$PWD/home.nix" build
 
 ## 可选清理
 
-仅用于已卸载 Nix、/nix 为空或只剩 var 的 Arch 主机。普通用户单独执行 `./cleanup`，输入 `DELETE /nix/var` 确认后永久删除 /nix/var（包括旧数据库和历史），再移除空的 /nix。不备份，不卸载软件，不动个人文件或 /etc/nix。发现其他内容、挂载或运行中的 daemon 时停止。确认清理成功后再执行 `./bootstrap`。
+仅用于已卸载 Nix、/nix 为空或只剩 var 的 Arch 主机。普通用户单独执行 `./cleanup`，核对清单后只需确认一次（输入 `y` 或 `Y` 继续，回车默认取消）。确认后永久删除 /nix/var（包括旧数据库和历史），再移除空的 /nix。不备份，不卸载软件，不动个人文件或 /etc/nix。发现其他内容、挂载或运行中的 daemon 时停止。确认清理成功后再执行 `./bootstrap`。
