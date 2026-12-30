@@ -1,18 +1,8 @@
 # nix-config
 
-在基础 Arch 上重建个人环境。使用普通用户，先准备 Git、网络和必要的代理。检查 GitHub、Arch 镜像和 Nix 下载源，注意守护进程可能需要独立代理。凭据和本机历史留在本机。
+在已更新的基础 Arch 上，用普通用户准备 Git、网络和必要的代理。检查 GitHub、Arch 镜像与 Nix 下载源，注意守护进程可能需要独立代理。凭据和本机历史留在本机。
 
-## 新机器，想用工具引导安装
-
-```bash
-git clone --recurse-submodules https://github.com/juezhong/nix-config.git
-cd nix-config
-./bootstrap
-```
-
-这一条克隆命令同时取回固定版本的 [nix-rehome](https://github.com/juezhong/nix-rehome)。先检查脚本，勿用 sudo 启动。若已有 Nix，入口只检查版本与基础求值，失败时停止，不重装。若找不到 Nix，入口调用工具的 init，在已更新的 Arch 上逐项询问是否安装 Nix、启用 daemon socket。基础求值通过不保证下载、构建或服务可用。
-
-## 已有 Nix，或想自行安装
+## 从这里开始
 
 ```bash
 git clone https://github.com/juezhong/nix-config.git
@@ -20,16 +10,12 @@ cd nix-config
 ./bootstrap
 ```
 
-普通克隆不需要工具。若两者都没有，脚本只给出提示并退出。可以自行安装 Nix，或在现有仓库中补取工具，无需重新克隆。
+使用可信仓库，勿用 sudo 启动整个脚本。已克隆过就直接运行最后一行。
 
-```bash
-git submodule update --init -- tools/nix-rehome
-./bootstrap
-```
+- 已有 Nix 时只检查版本与基础求值，不访问子模块。检查失败会停止，不重装。
+- 未找到 Nix 时自动初始化或同步可选的 [nix-rehome](https://github.com/juezhong/nix-rehome) 子模块到本仓库指定的提交，再运行它的 init。安装软件和启用服务会逐项询问。下载失败时检查网络，修复后重跑即可。
 
-拉取主仓库变更后，需要同步工具时也用上面的第一条命令。它使用主仓库记录的提交。安装 Nix 后可选用 `./tools/nix-rehome/nix-rehome plan packages.nix` 检查清单差异。
-
-初始化到此为止。它不安装 Home Manager 或清单中的应用，也不激活个人配置。
+这一步不安装 Home Manager、清单中的应用或激活个人配置。基础求值通过不保证下载、构建或服务可用。已自行准备好 Nix 时也可跳过 bootstrap，直接用下面的标准命令。
 
 ## 软件清单
 

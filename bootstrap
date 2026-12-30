@@ -15,12 +15,6 @@ if command -v nix >/dev/null; then
 fi
 
 cd -- "$(dirname -- "$0")"
-helper=tools/nix-rehome/nix-rehome
-if [[ ! -x $helper ]]; then
-  echo 'Nix 未找到。可自行安装，或在仓库根目录执行以下两条命令：' >&2
-  echo 'git submodule update --init -- tools/nix-rehome' >&2
-  echo './bootstrap' >&2
-  exit 1
-fi
-
-exec "./$helper" init
+echo '未找到 Nix，正在准备 nix-config 指定的 nix-rehome 版本…'
+git submodule update --init --checkout -- tools/nix-rehome
+exec ./tools/nix-rehome/nix-rehome init
