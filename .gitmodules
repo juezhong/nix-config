@@ -1,3 +1,0 @@
-[submodule "tools/nix-rehome"]
-	path = tools/nix-rehome
-	url = https://github.com/juezhong/nix-rehome.git

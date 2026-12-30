@@ -1,20 +1,34 @@
 # nix-config
 
-个人 Arch 软件清单从 [packages.nix](packages.nix) 开始。这里只提交可以公开的设置，密钥、代理凭据和机器运行记录留在本机。
+从基础 Arch 重建个人环境。普通克隆即可，无子模块。旧 dotfiles 保持独立。只提交公开配置，凭据、代理地址和运行历史留在本机。
 
-## 从基础 Arch 开始
+## 软件清单
 
-先准备 Git、可用的网络和必要的代理。使用普通用户，检查工具源码后再确认安装。
+先准备好网络和需要的代理，检查 Git、Arch 镜像与 Nix 下载源。普通用户安装好 Nix 后，在仓库根目录运行
 
 ```bash
-git clone --recurse-submodules https://github.com/juezhong/nix-config.git
-cd nix-config
-./nix-rehome init
-./nix-rehome plan packages.nix
+nix-instantiate --eval --strict --json packages.nix
+pacman -Qq
 ```
 
-[工具](https://github.com/juezhong/nix-rehome)由 Git 子模块固定到具体提交。若已普通克隆，执行 `git submodule update --init --recursive`。init 只处理 Nix 前置条件，plan 只查看清单差异。尚未接入 Home Manager 或自动安装清单中的软件。
+第一条显示想用的软件，第二条列出本机已安装的包。由 pacman 安装日常软件，清单不锁版本。
+
+## 用户配置
+
+使用已安装并配置好匹配渠道的独立 Home Manager。在目标普通用户的登录环境运行
+
+```bash
+home-manager -f "$PWD/home.nix" build
+```
+
+检查构建结果、现有链接和默认配置影响后，若决定激活，再运行 `home-manager -f "$PWD/home.nix" switch`。勿用 sudo。该入口读取 USER 和 HOME，适用于非 Flake 模式。25.05 是初始兼容基线，首次激活前核对，之后不要随升级随意改动。
+
+目前不接管编辑器文件，不安装清单中的软件。日后按需添加配置，项目依赖留在各项目。Arch 的系统文件需另行授权激活，构建成功不会自动写入 /etc。
+
+## 可选辅助
+
+若单独安装了 [nix-rehome](https://github.com/juezhong/nix-rehome)，可用 `nix-rehome init` 引导安装 Nix，或用 `nix-rehome plan packages.nix` 对比软件清单。移除该工具不会影响上述标准入口。
 
 ## 许可
 
-[GNU GPL 第 2 版](LICENSE)（可选第 2 版或自由软件基金会发布的任何后续版本，GPL-2.0-or-later）。
+[GNU GPL 第 2 版或后续版本](LICENSE)（GPL-2.0-or-later）。
