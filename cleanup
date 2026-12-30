@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+set -euo pipefail
+stop() { echo "$*" >&2; exit 1; }
+[[ $# == 0 && $EUID != 0 && -f /etc/arch-release ]] ||
+  stop '请用 Arch 普通用户运行 ./cleanup，不接受路径参数。'
+[[ -e /nix || -L /nix ]] || { echo '/nix 不存在，无需清理。'; exit 0; }
+check() {
+  [[ -d /nix && ! -L /nix ]] || stop '/nix 不是普通目录。'
+  if command -v nix >/dev/null || [[ -x /usr/bin/nix || -x $HOME/.nix-profile/bin/nix ||
+    -x /nix/var/nix/profiles/default/bin/nix ]]; then
+    stop '检测到 Nix 程序，请先确认原安装来源。'
+  fi
+  local packages units entries
+  packages=$(/usr/bin/pacman -Qq) || stop '无法读取软件包数据库。'
+  if grep -qx nix <<< "$packages"; then stop 'pacman 仍管理 nix，请先正常卸载。'; fi
+  units=$(systemctl list-units --no-legend --no-pager --plain 'nix-daemon.*') ||
+    stop '无法确认 daemon 状态。'
+  [[ -z $units ]] || stop '发现 Nix 服务或 socket，请先检查。'
+  awk '$5 == "/nix" || index($5,"/nix/")==1 {exit 1}' /proc/self/mountinfo ||
+    stop '/nix 或子目录存在挂载，已停止。'
+  entries=$(find /nix -mindepth 1 -maxdepth 1 -printf '%f/') || stop '无法检查 /nix。'
+  [[ -z $entries || ( $entries == var/ && -d /nix/var && ! -L /nix/var ) ]] ||
+    stop '/nix 含其他内容或 var 不是普通目录，已停止。'
+}
+check
+echo '将永久删除 /nix/var 的全部内容（包括旧数据库和历史），并移除空的 /nix。不备份。'
+read -r -p '确认请输入 DELETE /nix/var：' answer
+[[ $answer == 'DELETE /nix/var' ]] || stop '已取消。'
+check
+if [[ -d /nix/var ]]; then
+  sudo /usr/bin/rm -r --one-file-system -- /nix/var
+fi
+sudo /usr/bin/rmdir -- /nix
+echo '旧目录已清理。需要重新安装时运行 ./bootstrap。'

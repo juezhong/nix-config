@@ -7,6 +7,21 @@ if (( $# )); then
   exit 2
 fi
 
+cd -- "$(dirname -- "$0")"
+target=tools/nix-rehome/nix-rehome
+if [[ -e nix-rehome || -L nix-rehome ]]; then
+  if [[ ! -L nix-rehome || $(readlink nix-rehome) != "$target" ]]; then
+    echo '仓库根目录已有同名文件或其他链接，已保留。请先检查 ./nix-rehome。' >&2
+    exit 1
+  fi
+fi
+
+git submodule update --init --checkout -- tools/nix-rehome
+[[ -x $target ]] || { echo '子模块缺少可执行入口。' >&2; exit 1; }
+if [[ ! -L nix-rehome ]]; then
+  ln -sT -- "$target" nix-rehome
+fi
+
 if command -v nix >/dev/null; then
   nix --version
   nix --extra-experimental-features nix-command eval --raw --expr '"Nix evaluation OK"'
@@ -14,7 +29,4 @@ if command -v nix >/dev/null; then
   exit 0
 fi
 
-cd -- "$(dirname -- "$0")"
-echo '未找到 Nix，正在准备 nix-config 指定的 nix-rehome 版本…'
-git submodule update --init --checkout -- tools/nix-rehome
-exec ./tools/nix-rehome/nix-rehome init
+exec ./nix-rehome init

@@ -12,8 +12,8 @@ cd nix-config
 
 使用可信仓库，勿用 sudo 启动整个脚本。已克隆过就直接运行最后一行。
 
-- 已有 Nix 时只检查版本与基础求值，不访问子模块。检查失败会停止，不重装。
-- 未找到 Nix 时自动初始化或同步可选的 [nix-rehome](https://github.com/juezhong/nix-rehome) 子模块到本仓库指定的提交，再运行它的 init。安装软件和启用服务会逐项询问。下载失败时检查网络，修复后重跑即可。
+- 每次准备固定版本的子模块并在仓库根目录创建相对链接 `./nix-rehome`。保留已有同名文件，不改 PATH。已有 Nix 时只检查版本和基础求值。
+- 缺少 Nix 时调用 `./nix-rehome init`。如发现已有安装痕迹会停止，不自动清理。
 
 这一步不安装 Home Manager、清单中的应用或激活个人配置。基础求值通过不保证下载、构建或服务可用。已自行准备好 Nix 时也可跳过 bootstrap，直接用下面的标准命令。
 
@@ -43,3 +43,7 @@ home-manager -f "$PWD/home.nix" build
 ## 许可
 
 [GNU GPL 第 2 版或后续版本](LICENSE)（GPL-2.0-or-later）。
+
+## 可选清理
+
+仅用于已卸载 Nix、/nix 为空或只剩 var 的 Arch 主机。普通用户单独执行 `./cleanup`，输入 `DELETE /nix/var` 确认后永久删除 /nix/var（包括旧数据库和历史），再移除空的 /nix。不备份，不卸载软件，不动个人文件或 /etc/nix。发现其他内容、挂载或运行中的 daemon 时停止。确认清理成功后再执行 `./bootstrap`。
