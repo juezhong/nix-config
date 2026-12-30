@@ -22,6 +22,10 @@ cd nix-config
 
 仅当已卸载 Nix 且 /nix 为空或只剩废弃的 var 时才考虑 `./cleanup`。确认后永久删除 /nix/var 并移除空的 /nix，不备份。回车取消。不要用它修复正在使用的安装。
 
+## 初装实验机重置
+
+仅在独占的 Arch 初装实验机运行 `./cleanup --reset`。先退出 Nix 任务。确认一次后关闭开机监听和后台服务、卸载 pacman 的 nix 包、永久清除 /nix/var 并移除空 Store。已有软件、挂载或自定义链接时停止。无备份，操作中断可能只完成一部分。保留构建账号、依赖、缓存和个人配置。重装用 `./bootstrap`。
+
 ## 许可
 
 [GNU GPL 第 2 版或后续版本](LICENSE)（GPL-2.0-or-later）。

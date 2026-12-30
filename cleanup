@@ -2,6 +2,74 @@
 # SPDX-License-Identifier: GPL-2.0-or-later
 set -euo pipefail
 stop() { echo "$*" >&2; exit 1; }
+# Reset only the initial pacman lab, never a populated multi-user store.
+reset_lab() {
+  local link=/etc/systemd/system/sockets.target.wants/nix-daemon.socket
+  local pkg units
+  inspect() {
+    [[ ! -L /nix && ! -L /nix/store && ! -L /nix/var ]] || stop '拒绝处理链接。'
+    awk '$5 == "/nix" || index($5,"/nix/")==1 {exit 1}' /proc/self/mountinfo ||
+      stop '检测到挂载，停止。'
+    if [[ -e /nix ]]; then
+      [[ -d /nix ]] || stop '异常 /nix。'
+      local other
+      other=$(find /nix -mindepth 1 -maxdepth 1 ! -name var ! -name store -print -quit) || stop '无法检查 /nix。'
+      [[ -z $other ]] || stop '/nix 含其他数据。'
+    fi
+    if [[ -e /nix/store ]]; then
+      [[ -d /nix/store ]] || stop '异常 Store。'
+      other=$(find /nix/store -mindepth 1 -maxdepth 1 ! -name .links -print -quit) || stop '无法检查 Store。'
+      [[ -z $other && ! -L /nix/store/.links ]] || stop 'Store 已有软件或其他数据，请改用实验机快照。'
+      if [[ -e /nix/store/.links ]]; then
+        [[ -d /nix/store/.links && -z $(ls -A /nix/store/.links) ]] || stop 'Store 有数据。'
+      fi
+    fi
+    if [[ -e /nix/var ]]; then
+      [[ -d /nix/var ]] || stop '异常 var。'
+      other=$(find /nix/var -mindepth 1 -maxdepth 1 ! -name nix ! -name log -print -quit) || stop '无法检查 var。'
+      [[ -z $other ]] || stop 'var 中存在非实验数据。'
+    fi
+    if [[ -L $link || -e $link ]]; then
+      [[ -L $link && $(readlink "$link") == /usr/lib/systemd/system/nix-daemon.socket ]] || stop '发现自定义 socket 链接。'
+    fi
+  }
+  inspect
+  pkg=$(/usr/bin/pacman -Qq) || stop '读取软件包失败。'
+  if ! grep -qx nix <<< "$pkg"; then
+    [[ ! -e /nix && ! -L $link && ! -e /etc/nix ]] || stop '无 pacman 版 Nix，仍有残留。请核对后使用普通 cleanup。'
+    echo '没有需要重置的 pacman 安装。'
+    exit 0
+  fi
+  [[ $(/usr/bin/pacman -Qqo /usr/bin/nix) == nix ]] || stop '请确认 Nix 来源。'
+  /usr/bin/pacman -Rp nix >/dev/null || stop '无法单独卸载 nix。'
+  if [[ $(systemctl is-enabled nix-daemon.service || true) == enabled* ]]; then stop '服务被单独启用，超出实验范围。'; fi
+  echo '仅适用于独占的初装实验机。请先退出所有 Nix 任务。'
+  echo '为重现第一次启动，将关闭 socket 并取消开机监听，停止 daemon，再用 pacman 卸载 nix。'
+  echo '永久删除 /nix/var 中所有用户的数据库、代际与日志，移除空 Store，不备份。保留个人文件和系统账号。'
+  echo 'sudo systemctl disable --now nix-daemon.socket'
+  echo 'sudo systemctl stop nix-daemon.service'
+  echo 'sudo pacman -R --noconfirm nix'
+  read -r -p '确认重置以上实验环境？[y/N] ' answer || stop '已取消。'
+  [[ $answer == [yY] ]] || stop '已取消。'
+  inspect
+  sudo /usr/bin/systemctl disable --now nix-daemon.socket
+  sudo /usr/bin/systemctl stop nix-daemon.service
+  units=$(systemctl list-units --no-legend --no-pager --plain 'nix-daemon.*') || stop '无法核实服务。'
+  [[ -z $units && ! -L $link ]] || stop '服务或链接仍在，停止。'
+  inspect
+  sudo /usr/bin/pacman -R --noconfirm nix
+  inspect
+  if [[ -d /nix/store/.links ]]; then sudo /usr/bin/rmdir -- /nix/store/.links; fi
+  if [[ -d /nix/store ]]; then sudo /usr/bin/rmdir -- /nix/store; fi
+  if [[ -d /nix/var ]]; then sudo /usr/bin/rm -r --one-file-system -- /nix/var; fi
+  if [[ -d /nix ]]; then sudo /usr/bin/rmdir -- /nix; fi
+  [[ ! -e /etc/nix && ! -e /usr/bin/nix && ! -L $link ]] || stop '仍有配置或程序，请核对，不自动删除。'
+  echo '已重置初装环境。可用 ./bootstrap 重试。'
+}
+if [[ $# == 1 && $1 == --reset && $EUID != 0 && -f /etc/arch-release ]]; then
+  reset_lab
+  exit 0
+fi
 [[ $# == 0 && $EUID != 0 && -f /etc/arch-release ]] ||
   stop '请用 Arch 普通用户运行 ./cleanup，不接受路径参数。'
 [[ -e /nix || -L /nix ]] || { echo '/nix 不存在，无需清理。'; exit 0; }
